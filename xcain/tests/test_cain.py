@@ -17,9 +17,9 @@ XSUITE_COORDINATES = ['x', 'px', 'y', 'py', 'zeta', 'delta']
 
 EXAMPLE_LASER_PARAMETER = {
         'angle_deg':0,               # in degree
-        'pulseE':0.000001,           #laser puse energy [J]
-        'sigLrx':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
-        'sigLry':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'pulseE':0.0001,           #laser puse energy [J]
+        'sigLrx':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'sigLry':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
         'laserwl':800,                # laser wavelenth [nm] nano meters
         'sigt':300,                    #pulse length [ps]
         'shifting_laser_x' : 0,  #
@@ -61,13 +61,24 @@ def test_conversion(_xparticles, tmp_path):
 
 # test that cain runs and provides output file
 def test_run_cain(_xparticles, tmp_path):
-    xc.translate_to_cain(_xparticles, tmp_path)
+    particles = _xparticles.copy()
+    _xparticles = _xparticles.to_pandas()
+    xc.translate_to_cain(particles, tmp_path)
 
-    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, _xparticles, 1, tmp_path)
+    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, particles, 1, tmp_path)
     assert (tmp_path/xc.CAIN_INPUT_FILENAME).exists()
 
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
+
+    particles = xc.load_cain_files(particles, tmp_path)
+    particles = particles.to_pandas()
+
+    with pytest.raises(AssertionError):
+        pd.testing.assert_frame_equal(
+            particles.loc[:, XSUITE_COORDINATES],
+            _xparticles.loc[:, XSUITE_COORDINATES]
+            )
 
 
 def test_laser_parameter():
@@ -87,7 +98,7 @@ def _xparticles():
     nemitt_x =  1.49e-9*gamma
     nemitt_y = 2.98e-12*gamma
     sigma_z = 2.8*10**-3
-    n_part = int(1e3)
+    n_part = int(1e4)
     bunch_intensity = 2.37e11
     context = xo.ContextCpu()
 
@@ -95,7 +106,7 @@ def _xparticles():
         _context=context,
         mass0=xp.ELECTRON_MASS_EV,
         q0=1,
-        p0c=182.5e9,
+        p0c=45.6e9,
         weight=n_part/bunch_intensity,
         x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*1), size=n_part),
         px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/1), size=n_part),

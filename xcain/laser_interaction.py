@@ -108,9 +108,9 @@ def prepare_cain_input(cain_parameter: dict, particles, seed: int, working_direc
         cain_input.write("tdl=1.0,\n")
         cain_input.write(" powerd=(2*pulseE*Cvel)/[Pi*sigt*Sqrt(2*Pi)*w0x*w0y],\n")
 
-        if cain_parameter['NPH']>1:
+        if cain_parameter['NPH']>=1:
             cain_input.write(" xi=(laserwl/(2*Pi*Emass))*Sqrt(powerd*mu0*Cvel),\n")
-            cain_input.write(f" ee= {particles.energy0:f}, !electron energy\n")
+            cain_input.write(f" ee= {particles.energy0[0]:f}, !electron energy\n")
             cain_input.write(" lambda=(8*Pi*ee*Hbarc)/(laserwl*Emass^2),\n")
 
         cain_input.write(" \n")
@@ -155,9 +155,16 @@ def prepare_cain_input(cain_parameter: dict, particles, seed: int, working_direc
         cain_input.write(" \n")
         cain_input.write(" \n")
 
+
 def load_cain_files(particles, working_directory):
 
-    cain_df = pd.read_csv(Path(working_directory)/CAIN_OUTPUT_FILENAME, sep='\s+', skiprows=1, names=CAIN_COLUMNS )
+    cain_df = pd.read_csv(
+        Path(working_directory)/CAIN_OUTPUT_FILENAME,
+        sep=r'\s+',
+        skiprows=1,
+        names=CAIN_COLUMNS,
+        converters={ col: lambda x: float(x.replace('D', 'E')) for col in CAIN_COLUMNS
+        })
     particles.x = cain_df['X']
     particles.y = cain_df['Y']
     particles.zeta = cain_df['Z']
