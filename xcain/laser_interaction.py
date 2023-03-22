@@ -1,0 +1,186 @@
+import numpy as np
+import tempfile
+from pathlib import Path
+import subprocess
+import pandas as pd
+import math
+
+
+LASER_PARAMETER_ENTRIES = [
+    'angle_deg',
+    'pulseE',
+    'sigLrx',
+    'sigLry',
+    'laserwl',
+    'sigt',
+    'shifting_laser_x' ,
+    'shifting_laser_y' ,
+    'shifting_laser_s' ,
+    'shifting_laser_t' ,
+    'NPH',
+    'N_t_steps',
+    'STOKES_1',
+    'STOKES_2',
+    'STOKES_3',
+]
+
+
+CAIN_COLUMNS = [
+    'K',
+    'GEN',
+    'Weight',
+    'T',
+    'X',
+    'Y',
+    'Z',
+    'Etot',
+    'Px',
+    'Py',
+    'Pz',
+    'Sx',
+    'Sy',
+    'Ss',
+]
+
+CAIN_INPUT_FILENAME = 'cain_input.i'
+CAIN_BEAM_FILENAME = 'beam.txt'
+CAIN_OUTPUT_FILENAME = 'cain_output_electrons.dat'
+
+
+def translate_to_cain(particles, working_directory:Path) -> None:
+    cain_df = pd.DataFrame(columns=CAIN_COLUMNS)
+
+    cain_df['K'] = (np.ones(len(particles.x))*2).astype(int)
+    cain_df['GEN'] = (np.ones(len(particles.x))*1).astype(int)
+    cain_df['Weight'] = np.ones(len(particles.x))*particles.weight
+
+    cain_df['T'] = np.zeros(len(particles.x))
+    cain_df['X'] = particles.x
+    cain_df['Y'] = particles.y
+    cain_df['Z'] = particles.zeta
+
+    cain_df['Etot'] = particles.energy0*(1+particles.delta)
+    ptot = np.sqrt(cain_df['Etot']**2 - particles.mass0**2)
+    cain_df['Px'] = particles.px*ptot
+    cain_df['Py'] = particles.py*ptot
+    cain_df['Pz'] = np.sqrt(ptot**2 - cain_df['Px']**2 - cain_df['Py']**2)
+
+    cain_df['Sx'] = np.zeros(len(particles.x))
+    cain_df['Sy'] = np.zeros(len(particles.x))
+    cain_df['Ss'] = np.zeros(len(particles.x))
+
+    np.savetxt(Path(working_directory)/CAIN_BEAM_FILENAME, cain_df.to_numpy(), fmt=' %i    %i       %1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e ')
+
+
+def run_cain(cain_path: Path, working_directory: Path) -> None:
+    subprocess.run([str(cain_path)],
+                   input=open(str(CAIN_INPUT_FILENAME), 'r', encoding='utf-8').read(),
+                   cwd=working_directory,
+                   check=True,
+                   text=True,
+                   encoding='utf-8')
+
+
+def prepare_cain_input(cain_parameter: dict, particles, seed: int, working_directory: Path) -> None:
+    angle=cain_parameter['angle_deg']*(math.pi/180)
+
+    with open(Path(working_directory)/CAIN_INPUT_FILENAME, 'w', encoding='utf-8') as cain_input:
+        cain_input.write(f" ALLOCATE  MP={3*len(particles.x):d};\n")
+        cain_input.write(" \n")
+        cain_input.write(" SET   photon=1, electron=2, positron=3, mm=1D-3, micron=1D-6, nm=1D-9, mu0=4*Pi*1D-7, \n")
+        cain_input.write("  psec=1e-12*Cvel,\n")
+        cain_input.write(" \n")
+        cain_input.write(f"sigz={np.std(particles.zeta):f},\n")
+        cain_input.write("ntcut=5,\n")
+        cain_input.write(f"laserwl={cain_parameter['laserwl']:f}*nm, \n")
+        cain_input.write(f"pulseE={cain_parameter['pulseE']:f},\n")
+        cain_input.write(f"sigLrx={cain_parameter['sigLrx']:f}*micron,\n")
+        cain_input.write(f"sigLry={cain_parameter['sigLry']:f}*micron,\n")
+        cain_input.write("w0x=2*sigLrx,\n")
+        cain_input.write("w0y=2*sigLry,\n")
+        cain_input.write("raylx=Pi*w0x^2/laserwl, \n")
+        cain_input.write("rayly=Pi*w0y^2/laserwl, \n")
+        cain_input.write(f"sigt={cain_parameter['sigt']:f}*psec,\n")
+        cain_input.write(f"angle={angle:f},  \n")
+        cain_input.write("tdl=1.0,\n")
+        cain_input.write(" powerd=(2*pulseE*Cvel)/[Pi*sigt*Sqrt(2*Pi)*w0x*w0y],\n")
+
+        if cain_parameter['NPH']>1:
+            cain_input.write(" xi=(laserwl/(2*Pi*Emass))*Sqrt(powerd*mu0*Cvel),\n")
+            cain_input.write(f" ee= {particles.energy0:f}, !electron energy\n")
+            cain_input.write(" lambda=(8*Pi*ee*Hbarc)/(laserwl*Emass^2),\n")
+
+        cain_input.write(" \n")
+        cain_input.write(" SET MsgLevel=1;\n")
+        cain_input.write(" \n")
+        cain_input.write(f" SET Rand=5*{seed:f};\n")
+        cain_input.write(" \n")
+        cain_input.write(f" BEAM FILE='{CAIN_BEAM_FILENAME}';\n")
+        cain_input.write(" \n")
+        cain_input.write(" LASER LEFT, WAVEL=laserwl, POWERD=powerd,\n")
+        cain_input.write(" \n")
+        cain_input.write(f"       TXYS=({cain_parameter['shifting_laser_t']:f}, {cain_parameter['shifting_laser_x']:f}, {cain_parameter['shifting_laser_y']:f}, {cain_parameter['shifting_laser_s']:f}), \n")
+        cain_input.write("       E3=(-Sin(angle),0.0,-Cos(angle)), E1=(0,1,0),\n")
+        cain_input.write(f"       RAYLEIGH=(raylx,rayly), SIGT=sigt, GCUTT=ntcut, STOKES=({cain_parameter['STOKES_1']:f}, {cain_parameter['STOKES_2']:f}, {cain_parameter['STOKES_3']:f}),\n")
+        cain_input.write("       TDL=(tdl,tdl) ;\n")
+        cain_input.write(" \n")
+        cain_input.write(" \n")
+        if cain_parameter['NPH']==0:
+            cain_input.write(" LASERQED  COMPTON, NPH=0;\n")
+        else:
+            cain_input.write(f" LASERQED  COMPTON, NPH={cain_parameter['NPH']:2.0f}, XIMAX=1.1*xi, LAMBDAMAX=5.1*lambda, PMAX=10 ;\n")
+
+        cain_input.write(" SET MsgLevel=0;  FLAG OFF ECHO;\n")
+        cain_input.write(" SET Smesh=sigt/3;\n")
+        # cain_input.write(" SET emax=1.001*ee, wmax=emax;\n");
+        cain_input.write(" SET  it=0;\n")
+        cain_input.write(" \n")
+        cain_input.write(f" PUSH  Time=(-ntcut*(sigt+sigz),ntcut*(sigt+sigz),{cain_parameter['N_t_steps']:f});\n")
+        cain_input.write("       IF Mod(it,20)=0;\n")
+        cain_input.write("        PRINT it, FORMAT=(F6.0,'-th time step'); PRINT STAT, SHORT;\n")
+        cain_input.write("       ENDIF;\n")
+        cain_input.write("      SET it=it+1;\n")
+        cain_input.write(" ENDPUSH;\n")
+        cain_input.write(" \n")
+        cain_input.write("DRIFT T=0;\n") # beam not take into account legth of interaction (like thin element L=0) Important when we use it different traking code to not change orbit length
+        cain_input.write(" \n")
+        cain_input.write(f"WRITE BEAM, KIND=(electron), FILE='{CAIN_OUTPUT_FILENAME}';\n")
+        cain_input.write(" \n")
+        cain_input.write("!PRINT STATISTICS, FILE='ELECRON_STAT.DAT';\n")
+        cain_input.write(" \n")
+        cain_input.write("WRITE BEAM, KIND=(photon), FILE='cain_output_photons.dat';\n")
+        cain_input.write(" \n")
+        cain_input.write(" \n")
+
+def load_cain_files(particles, working_directory):
+
+    cain_df = pd.read_csv(Path(working_directory)/CAIN_OUTPUT_FILENAME, sep='\s+', skiprows=1, names=CAIN_COLUMNS )
+    particles.x = cain_df['X']
+    particles.y = cain_df['Y']
+    particles.zeta = cain_df['Z']
+
+    ptot = np.sqrt(cain_df['Etot']**2 - particles.mass0**2)
+
+    particles.px = cain_df['Px']/ptot
+    particles.py = cain_df['Py']/ptot
+    particles.delta = (cain_df['Etot']/particles.energy0) - 1
+
+    return particles
+
+
+class LaserInteraction():
+    def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int):
+        self.cain_path = cain_path
+        self.laser_parameter = laser_parameter
+        self.seed = seed
+
+
+    def track(self, particles):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            translate_to_cain(particles, temp_dir)
+            prepare_cain_input(self.laser_parameter, particles, self.seed, temp_dir)
+            run_cain(self.cain_path, temp_dir)
+            particles = load_cain_files(particles, temp_dir)
+        self.seed = self.seed + 1
+
+CUSTOM_ELEMENTS = {'LaserInteraction': LaserInteraction}
