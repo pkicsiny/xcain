@@ -4,26 +4,28 @@ from pathlib import Path
 import subprocess
 import pandas as pd
 import math
+from schema import Schema, Use, And, Optional
 
-# use python schema to check dict
-LASER_PARAMETER_ENTRIES = [
-    'angle_deg',
-    'pulseE',
-    'sigLrx',
-    'sigLry',
-    'laserwl',
-    'sigt',
-    'shifting_laser_x' ,
-    'shifting_laser_y' ,
-    'shifting_laser_s' ,
-    'shifting_laser_t' ,
-    'NPH',
-    'N_t_steps',
-    'STOKES_1',
-    'STOKES_2',
-    'STOKES_3',
-]
 
+LASER_PARAMETER_SCHEMA = Schema(
+    {
+        Optional('angle_deg', default=0.): Use(float, error='Invalid angle.'),
+        'pulseE': Use(float, error='Invalid pulse energy.'),
+        'sigLrx': Use(float, error='Invalid laser spot size x.'),
+        'sigLry': Use(float, error='Invalid laser spot size y.'),
+        'laserwl': Use(float, error='Invalid laser wave length.'),
+        'sigt': Use(float, error='Invalid pulse length.'),
+        'shifting_laser_x' : Use(float, error='Invalid laser IP shift x.'),
+        'shifting_laser_y' : Use(float, error='Invalid laser IP shift y.'),
+        'shifting_laser_s' : Use(float, error='Invalid laser IP shift s.'),
+        'shifting_laser_t' : Use(float, error='Invalid laser IP shift t.'),
+        'NPH': And(int, lambda x: x >= 0, error='Invalid max. number of photons absorbed.'),
+        'N_t_steps': And(int, lambda x: x > 0, error='Invalid number of time steps.'),
+        'STOKES_1': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 1.'),
+        'STOKES_2': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 2.'),
+        'STOKES_3': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 3.'),
+    }, ignore_extra_keys=True
+)
 
 CAIN_COLUMNS = [
     'K',
@@ -172,7 +174,7 @@ def load_cain_files(particles, working_directory):
 class LaserInteraction():
     def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int):
         self.cain_path = cain_path
-        self.laser_parameter = laser_parameter
+        self.laser_parameter = LASER_PARAMETER_SCHEMA.validate(laser_parameter)
         self.seed = seed
 
 

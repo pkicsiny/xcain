@@ -2,3 +2,4 @@ xsuite
 pandas 
 pytest
 hypothesis
+schema

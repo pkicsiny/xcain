@@ -8,6 +8,7 @@ import xtrack as xt
 import xpart as xp
 
 from xcain import laser_interaction as xc
+from schema import SchemaError
 
 INPUT_DIR = Path(__file__).parent / "input"
 CAIN_EXECUTABLE = Path(__file__).parent.parent.parent / "cain_executable" / "cain_compiled.gcc"
@@ -66,6 +67,13 @@ def test_run_cain(_xparticles, tmp_path):
 
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
+
+def test_laser_parameter():
+    xc.LASER_PARAMETER_SCHEMA.validate(EXAMPLE_LASER_PARAMETER)
+    failing_dict = EXAMPLE_LASER_PARAMETER.copy()
+    failing_dict.pop('pulseE')
+    with pytest.raises(SchemaError):
+        xc.LASER_PARAMETER_SCHEMA.validate(failing_dict)
 
 
 @pytest.fixture(scope="module")
