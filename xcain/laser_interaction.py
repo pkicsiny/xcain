@@ -75,7 +75,7 @@ def translate_to_cain(particles, working_directory:Path) -> None:
 
 def run_cain(cain_path: Path, working_directory: Path) -> None:
     subprocess.run([str(cain_path)],
-                   input=open(str(CAIN_INPUT_FILENAME), 'r', encoding='utf-8').read(), # instead of going via file, use str directly
+                   input=open(working_directory/CAIN_INPUT_FILENAME, 'r', encoding='utf-8').read(), # instead of going via file, use str directly
                    cwd=working_directory,
                    check=True,
                    text=True,

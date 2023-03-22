@@ -51,7 +51,10 @@ def test_conversion(_xparticles, tmp_path):
     particles = particles.to_pandas()
     _xparticles = _xparticles.to_pandas()
 
-    pd.testing.assert_frame_equal(particles.loc[:, XSUITE_COORDINATES], _xparticles.loc[:, XSUITE_COORDINATES])
+    pd.testing.assert_frame_equal(
+        particles.loc[:, XSUITE_COORDINATES],
+        _xparticles.loc[:, XSUITE_COORDINATES]
+        )
 
 
 # test that cain runs and provides output file
