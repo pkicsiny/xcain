@@ -31,4 +31,4 @@ before_script:
 test:
   script:
     - pip install -r python_requirements.txt
-    - python -m pytest
+    - python -m pytest ./xcain/tests/

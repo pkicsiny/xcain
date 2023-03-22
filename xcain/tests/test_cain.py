@@ -13,7 +13,7 @@ CAIN_EXECUTABLE = Path(__file__).parent.parent / "cain_executable" / "cain_compi
 def test_conversion(_xparticles, tmp_path):
     particles = _xparticles.copy()
     xc.translate_to_cain(particles, tmp_path)
-    (Path(tmp_path)/xc.CAIN_BEAM_FILENAME).rename(xc.CAIN_OUTPUT_FILENAME)
+    (tmp_path/xc.CAIN_BEAM_FILENAME).rename(xc.CAIN_OUTPUT_FILENAME)
     particles = xc.load_cain_files(particles, tmp_path)
 
     assert particles == _xparticles
