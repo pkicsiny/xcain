@@ -37,6 +37,7 @@ EXAMPLE_LASER_PARAMETER = {
         'STOKES_3':1,
     }
 
+
 # test that unit conversion is internally consistent
 def test_conversion(_xparticles, tmp_path):
     particles = _xparticles.copy()
@@ -68,9 +69,12 @@ def test_run_cain(_xparticles, tmp_path):
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
+
 def test_laser_parameter():
     xc.LASER_PARAMETER_SCHEMA.validate(EXAMPLE_LASER_PARAMETER)
     failing_dict = EXAMPLE_LASER_PARAMETER.copy()
+    failing_dict.pop('angle_deg')
+    xc.LASER_PARAMETER_SCHEMA.validate(failing_dict)
     failing_dict.pop('pulseE')
     with pytest.raises(SchemaError):
         xc.LASER_PARAMETER_SCHEMA.validate(failing_dict)
@@ -86,7 +90,7 @@ def _xparticles():
     n_part = int(1e3)
     bunch_intensity = 2.37e11
     context = xo.ContextCpu()
-    
+
     particles = xp.Particles(
         _context=context,
         mass0=xp.ELECTRON_MASS_EV,
