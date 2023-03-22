@@ -10,13 +10,44 @@ from xcain import laser_interaction as xc
 INPUT_DIR = Path(__file__).parent / "input"
 CAIN_EXECUTABLE = Path(__file__).parent.parent / "cain_executable" / "cain_compiled.gcc"
 
+EXAMPLE_LASER_PARAMETER = {
+        'angle_deg':0,               # in degree
+        'pulseE':0.000001,           #laser puse energy [J]
+        'sigLrx':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'sigLry':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'laserwl':800,                # laser wavelenth [nm] nano meters
+        'sigt':300,                    #pulse length [ps]
+        'shifting_laser_x' : 0,  #
+        'shifting_laser_y' : 0,  #
+        'shifting_laser_s' : 0,  #
+        'shifting_laser_t' : 0,  #shifting_laser_t;  %
+
+        'NPH':0, #is Maximum number of laser photons to be absorbed in one process NPH=0 linear, NPH>= 1, use nonlinear formula.
+
+        'N_t_steps':250, #Number of time steps for linear can be 250-300 for non-linear bigger
+
+        #STOKES:  linear [0 0 1]; circular [0 1 0]
+        'STOKES_1':0,
+        'STOKES_2':0,
+        'STOKES_3':1,
+    }
+
+
 def test_conversion(_xparticles, tmp_path):
     particles = _xparticles.copy()
     xc.translate_to_cain(particles, tmp_path)
-    (tmp_path/xc.CAIN_BEAM_FILENAME).rename(xc.CAIN_OUTPUT_FILENAME)
+    (tmp_path/xc.CAIN_BEAM_FILENAME).rename(tmp_path/xc.CAIN_OUTPUT_FILENAME)
     particles = xc.load_cain_files(particles, tmp_path)
 
     assert particles == _xparticles
+
+
+def test_run_cain(_xparticles, tmp_path):
+    xc.translate_to_cain(_xparticles, tmp_path)
+    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, _xparticles, 1, tmp_path)
+    xc.run_cain(CAIN_EXECUTABLE, tmp_path)
+
+    assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
 @pytest.fixture()
 def _xparticles():
