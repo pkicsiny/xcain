@@ -1,14 +1,18 @@
 import pytest
 from pathlib import Path
+import json 
+import numpy as np
+import pandas as pd
 import xobjects as xo
 import xtrack as xt
 import xpart as xp
 
-import json 
 from xcain import laser_interaction as xc
 
 INPUT_DIR = Path(__file__).parent / "input"
-CAIN_EXECUTABLE = Path(__file__).parent.parent / "cain_executable" / "cain_compiled.gcc"
+CAIN_EXECUTABLE = Path(__file__).parent.parent.parent / "cain_executable" / "cain_compiled.gcc"
+XSUITE_COORDINATES = ['x', 'px', 'y', 'py', 'zeta', 'delta']
+
 
 EXAMPLE_LASER_PARAMETER = {
         'angle_deg':0,               # in degree
@@ -32,46 +36,57 @@ EXAMPLE_LASER_PARAMETER = {
         'STOKES_3':1,
     }
 
-
+# test that unit conversion is internally consistent
 def test_conversion(_xparticles, tmp_path):
     particles = _xparticles.copy()
     xc.translate_to_cain(particles, tmp_path)
-    (tmp_path/xc.CAIN_BEAM_FILENAME).rename(tmp_path/xc.CAIN_OUTPUT_FILENAME)
+
+    # open input beam file, add line to top of file and write as cain input file
+    with open(tmp_path/xc.CAIN_OUTPUT_FILENAME, 'w') as output_file, open(tmp_path/xc.CAIN_BEAM_FILENAME, 'r') as input_file :
+        output_file.write(' '.join(xc.CAIN_COLUMNS))
+        output_file.write('\n')
+        output_file.write(input_file.read())
+
     particles = xc.load_cain_files(particles, tmp_path)
+    particles = particles.to_pandas()
+    _xparticles = _xparticles.to_pandas()
 
-    assert particles == _xparticles
+    pd.testing.assert_frame_equal(particles.loc[:, XSUITE_COORDINATES], _xparticles.loc[:, XSUITE_COORDINATES])
 
 
+# test that cain runs and provides output file
 def test_run_cain(_xparticles, tmp_path):
     xc.translate_to_cain(_xparticles, tmp_path)
-    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, _xparticles, 1, tmp_path)
-    xc.run_cain(CAIN_EXECUTABLE, tmp_path)
 
+    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, _xparticles, 1, tmp_path)
+    assert (tmp_path/xc.CAIN_INPUT_FILENAME).exists()
+
+    xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
-@pytest.fixture()
+
+@pytest.fixture(scope="module")
 def _xparticles():
 
     gamma = 357143.591000950953458
-
-    bunch_intensity = 2.37e11
-    sigma_z = 2.8*10**-3
-    n_part = int(1e4)
     nemitt_x =  1.49e-9*gamma
     nemitt_y = 2.98e-12*gamma
-    filename=INPUT_DIR/'nottapered_t_b1_thin_rf'
-    with open(f'{filename}.json', 'r', encoding='utf-8') as fid:
-        loaded_dct = json.load(fid)
-    line = xt.Line.from_dict(loaded_dct)
+    sigma_z = 2.8*10**-3
+    n_part = int(1e3)
+    bunch_intensity = 2.37e11
     context = xo.ContextCpu()
-    p0 = xp.Particles(mass0=xp.ELECTRON_MASS_EV, q0=1, p0c=182.5e9, x=0, y=0)
-    line.particle_ref = p0
-    cputracker = xt.Tracker(_context=context , line=line)
-    cputracker.configure_radiation(model='mean')
-    cputracker.compensate_radiation_energy_loss()
+    
+    particles = xp.Particles(
+        _context=context,
+        mass0=xp.ELECTRON_MASS_EV,
+        q0=1,
+        p0c=182.5e9,
+        x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*1), size=n_part),
+        px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/1), size=n_part),
+        y=np.random.normal(loc=0., scale=np.sqrt(nemitt_y*0.01), size=n_part),
+        py=np.random.normal(loc=0., scale=np.sqrt(nemitt_y/0.01), size=n_part),
+        zeta=np.random.normal(loc=0., scale=sigma_z, size=n_part),
+        delta=np.random.normal(loc=0., scale=0.01, size=n_part),
+    )
 
-    particles = xp.generate_matched_gaussian_bunch(
-         num_particles=n_part, total_intensity_particles=bunch_intensity,
-         nemitt_x=nemitt_x, nemitt_y=nemitt_y, sigma_z=sigma_z,
-         tracker=cputracker)
-    yield particles
+    return particles

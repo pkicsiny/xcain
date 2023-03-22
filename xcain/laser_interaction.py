@@ -5,7 +5,7 @@ import subprocess
 import pandas as pd
 import math
 
-
+# use python schema to check dict
 LASER_PARAMETER_ENTRIES = [
     'angle_deg',
     'pulseE',
@@ -69,12 +69,13 @@ def translate_to_cain(particles, working_directory:Path) -> None:
     cain_df['Sy'] = np.zeros(len(particles.x))
     cain_df['Ss'] = np.zeros(len(particles.x))
 
+    # TODO: convert to pd.to_csv, ensuring correct formatting
     np.savetxt(Path(working_directory)/CAIN_BEAM_FILENAME, cain_df.to_numpy(), fmt=' %i    %i       %1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e ')
 
 
 def run_cain(cain_path: Path, working_directory: Path) -> None:
     subprocess.run([str(cain_path)],
-                   input=open(str(CAIN_INPUT_FILENAME), 'r', encoding='utf-8').read(),
+                   input=open(str(CAIN_INPUT_FILENAME), 'r', encoding='utf-8').read(), # instead of going via file, use str directly
                    cwd=working_directory,
                    check=True,
                    text=True,
