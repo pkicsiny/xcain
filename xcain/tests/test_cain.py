@@ -81,6 +81,7 @@ def _xparticles():
         mass0=xp.ELECTRON_MASS_EV,
         q0=1,
         p0c=182.5e9,
+        weight=n_part/bunch_intensity,
         x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*1), size=n_part),
         px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/1), size=n_part),
         y=np.random.normal(loc=0., scale=np.sqrt(nemitt_y*0.01), size=n_part),
