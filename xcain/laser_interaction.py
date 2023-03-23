@@ -9,21 +9,21 @@ from schema import Schema, Use, And, Optional
 
 LASER_PARAMETER_SCHEMA = Schema(
     {
-        Optional('angle_deg', default=0.): Use(float, error='Invalid angle.'),
-        'pulseE': Use(float, error='Invalid pulse energy.'),
-        'sigLrx': Use(float, error='Invalid laser spot size x.'),
-        'sigLry': Use(float, error='Invalid laser spot size y.'),
-        'laserwl': Use(float, error='Invalid laser wave length.'),
-        'sigt': Use(float, error='Invalid pulse length.'),
-        'shifting_laser_x' : Use(float, error='Invalid laser IP shift x.'),
-        'shifting_laser_y' : Use(float, error='Invalid laser IP shift y.'),
-        'shifting_laser_s' : Use(float, error='Invalid laser IP shift s.'),
-        'shifting_laser_t' : Use(float, error='Invalid laser IP shift t.'),
-        'NPH': And(int, lambda x: x >= 0, error='Invalid max. number of photons absorbed.'),
-        'N_t_steps': And(int, lambda x: x > 0, error='Invalid number of time steps.'),
-        'STOKES_1': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 1.'),
-        'STOKES_2': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 2.'),
-        'STOKES_3': And(lambda x: x in (-1, 0, 1), error='Invalid stoke parameter 3.'),
+        Optional('angle_deg', default=0.):  Use(float,  error='Invalid angle.'),
+        'pulseE':                           Use(float,  error='Invalid pulse energy.'),
+        'sigLrx':                           Use(float,  error='Invalid laser spot size x.'),
+        'sigLry':                           Use(float,  error='Invalid laser spot size y.'),
+        'laserwl':                          Use(float,  error='Invalid laser wave length.'),
+        'sigt':                             Use(float,  error='Invalid pulse length.'),
+        'shifting_laser_x' :                Use(float,  error='Invalid laser IP shift x.'),
+        'shifting_laser_y' :                Use(float,  error='Invalid laser IP shift y.'),
+        'shifting_laser_s' :                Use(float,  error='Invalid laser IP shift s.'),
+        'shifting_laser_t' :                Use(float,  error='Invalid laser IP shift t.'),
+        'NPH':                              And(int, lambda x: x >= 0,      error='Invalid max. number of photons absorbed.'),
+        'N_t_steps':                        And(int, lambda x: x > 0,       error='Invalid number of time steps.'),
+        'STOKES_1':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 1.'),
+        'STOKES_2':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 2.'),
+        'STOKES_3':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 3.'),
     }, ignore_extra_keys=True
 )
 
@@ -46,6 +46,7 @@ CAIN_COLUMNS = [
 
 CAIN_INPUT_FILENAME = 'cain_input.i'
 CAIN_BEAM_FILENAME = 'beam.txt'
+CAIN_LOG_FILENAME = 'cain_log.txt'
 CAIN_OUTPUT_FILENAME = 'cain_output_electrons.dat'
 
 
@@ -72,7 +73,9 @@ def translate_to_cain(particles, working_directory:Path) -> None:
     cain_df['Ss'] = np.zeros(len(particles.x))
 
     # TODO: convert to pd.to_csv, ensuring correct formatting
-    np.savetxt(Path(working_directory)/CAIN_BEAM_FILENAME, cain_df.to_numpy(), fmt=' %i    %i       %1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e ')
+    np.savetxt( Path(working_directory)/CAIN_BEAM_FILENAME,
+                cain_df.to_numpy(),
+                fmt=' %i    %i       %1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e % 1.12e ')
 
 
 def run_cain(cain_path: Path, working_directory: Path) -> None:
@@ -81,6 +84,7 @@ def run_cain(cain_path: Path, working_directory: Path) -> None:
                    cwd=working_directory,
                    check=True,
                    text=True,
+                   stdout=open(working_directory/CAIN_LOG_FILENAME, 'w', encoding='utf-8'),
                    encoding='utf-8')
 
 

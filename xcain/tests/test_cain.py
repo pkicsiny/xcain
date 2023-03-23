@@ -17,9 +17,9 @@ XSUITE_COORDINATES = ['x', 'px', 'y', 'py', 'zeta', 'delta']
 
 EXAMPLE_LASER_PARAMETER = {
         'angle_deg':0,               # in degree
-        'pulseE':0.0001,           #laser puse energy [J]
-        'sigLrx':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
-        'sigLry':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'pulseE':1.00,           #laser puse energy [J]
+        'sigLrx':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'sigLry':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
         'laserwl':800,                # laser wavelenth [nm] nano meters
         'sigt':300,                    #pulse length [ps]
         'shifting_laser_x' : 0,  #
@@ -97,6 +97,8 @@ def _xparticles():
     gamma = 357143.591000950953458
     nemitt_x =  1.49e-9*gamma
     nemitt_y = 2.98e-12*gamma
+    beta_x = 100
+    beta_y = 100
     sigma_z = 2.8*10**-3
     n_part = int(1e4)
     bunch_intensity = 2.37e11
@@ -108,10 +110,10 @@ def _xparticles():
         q0=1,
         p0c=45.6e9,
         weight=n_part/bunch_intensity,
-        x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*1), size=n_part),
-        px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/1), size=n_part),
-        y=np.random.normal(loc=0., scale=np.sqrt(nemitt_y*0.01), size=n_part),
-        py=np.random.normal(loc=0., scale=np.sqrt(nemitt_y/0.01), size=n_part),
+        x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*beta_x), size=n_part),
+        px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/beta_x), size=n_part),
+        y=np.random.normal(loc=0., scale=np.sqrt(nemitt_y*beta_y), size=n_part),
+        py=np.random.normal(loc=0., scale=np.sqrt(nemitt_y/beta_y), size=n_part),
         zeta=np.random.normal(loc=0., scale=sigma_z, size=n_part),
         delta=np.random.normal(loc=0., scale=0.01, size=n_part),
     )
