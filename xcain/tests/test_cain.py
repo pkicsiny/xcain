@@ -1,10 +1,8 @@
 import pytest
 from pathlib import Path
-import json 
 import numpy as np
 import pandas as pd
 import xobjects as xo
-import xtrack as xt
 import xpart as xp
 
 from xcain import laser_interaction as xc
@@ -95,12 +93,12 @@ def test_laser_parameter():
 def _xparticles():
 
     gamma = 89236.973975901826634
-    nemitt_x =  0.71e-9*gamma
-    nemitt_y = 1.42e-12*gamma
-    beta_x = 100
-    beta_y = 100
+    emitt_x =  0.71e-9
+    emitt_y = 1.42e-12
+    beta_x = 0.01
+    beta_y = 0.01
     sigma_z = 2.8*10**-3
-    n_part = int(1e4)
+    n_part = int(1e5)
     bunch_intensity = 2.43e11
     context = xo.ContextCpu()
 
@@ -110,10 +108,10 @@ def _xparticles():
         q0=1,
         p0c=45.6e9,
         weight=n_part/bunch_intensity,
-        x=np.random.normal(loc=0., scale=np.sqrt(nemitt_x*beta_x), size=n_part),
-        px=np.random.normal(loc=0., scale=np.sqrt(nemitt_x/beta_x), size=n_part),
-        y=np.random.normal(loc=0., scale=np.sqrt(nemitt_y*beta_y), size=n_part),
-        py=np.random.normal(loc=0., scale=np.sqrt(nemitt_y/beta_y), size=n_part),
+        x=np.random.normal(loc=0., scale=np.sqrt(emitt_x*beta_x), size=n_part),
+        px=np.random.normal(loc=0., scale=np.sqrt(emitt_x/beta_x), size=n_part),
+        y=np.random.normal(loc=0., scale=np.sqrt(emitt_y*beta_y), size=n_part),
+        py=np.random.normal(loc=0., scale=np.sqrt(emitt_y/beta_y), size=n_part),
         zeta=np.random.normal(loc=0., scale=sigma_z, size=n_part),
         delta=np.random.normal(loc=0., scale=0.01, size=n_part),
     )
