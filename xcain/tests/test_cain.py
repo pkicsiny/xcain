@@ -18,8 +18,8 @@ XSUITE_COORDINATES = ['x', 'px', 'y', 'py', 'zeta', 'delta']
 EXAMPLE_LASER_PARAMETER = {
         'angle_deg':0,               # in degree
         'pulseE':1.00,           #laser puse energy [J]
-        'sigLrx':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
-        'sigLry':1000,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'sigLrx':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
+        'sigLry':100,                 #/2; % given in [mu m] micro meter like 2 weist w0=28;
         'laserwl':800,                # laser wavelenth [nm] nano meters
         'sigt':300,                    #pulse length [ps]
         'shifting_laser_x' : 0,  #
@@ -95,13 +95,13 @@ def test_laser_parameter():
 def _xparticles():
 
     gamma = 357143.591000950953458
-    nemitt_x =  1.49e-9*gamma
-    nemitt_y = 2.98e-12*gamma
+    nemitt_x =  0.71e-9*gamma
+    nemitt_y = 1.42e-12*gamma
     beta_x = 100
     beta_y = 100
     sigma_z = 2.8*10**-3
     n_part = int(1e4)
-    bunch_intensity = 2.37e11
+    bunch_intensity = 2.43e11
     context = xo.ContextCpu()
 
     particles = xp.Particles(
