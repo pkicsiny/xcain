@@ -94,7 +94,7 @@ def test_laser_parameter():
 @pytest.fixture(scope="module")
 def _xparticles():
 
-    gamma = 357143.591000950953458
+    gamma = 89236.973975901826634
     nemitt_x =  0.71e-9*gamma
     nemitt_y = 1.42e-12*gamma
     beta_x = 100
