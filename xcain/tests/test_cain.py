@@ -92,13 +92,12 @@ def test_laser_parameter():
 @pytest.fixture(scope="module")
 def _xparticles():
 
-    gamma = 89236.973975901826634
     emitt_x =  0.71e-9
     emitt_y = 1.42e-12
-    beta_x = 0.01
-    beta_y = 0.01
+    beta_x = 100.
+    beta_y = 100.
     sigma_z = 2.8*10**-3
-    n_part = int(1e5)
+    n_part = int(1e4)
     bunch_intensity = 2.43e11
     context = xo.ContextCpu()
 
