@@ -50,27 +50,27 @@ CAIN_LOG_FILENAME = 'cain_log.txt'
 CAIN_OUTPUT_FILENAME = 'cain_output_electrons.dat'
 
 
-def translate_to_cain(particles, working_directory:Path) -> None:
+def translate_to_cain(particles, particle_range, working_directory:Path) -> None:
     cain_df = pd.DataFrame(columns=CAIN_COLUMNS)
 
-    cain_df['K'] = (np.ones(len(particles.x))*2).astype(int)
-    cain_df['GEN'] = (np.ones(len(particles.x))*1).astype(int)
-    cain_df['Weight'] = np.ones(len(particles.x))*particles.weight
+    cain_df['K'] = (np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*2).astype(int)
+    cain_df['GEN'] = (np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*1).astype(int)
+    cain_df['Weight'] = np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*particles.weight
 
-    cain_df['T'] = np.zeros(len(particles.x))
-    cain_df['X'] = particles.x
-    cain_df['Y'] = particles.y
-    cain_df['Z'] = particles.zeta
+    cain_df['T'] = np.zeros(len(particles.x[particle_range[0]:particle_range[1]]))
+    cain_df['X'] = particles.x[particle_range[0]:particle_range[1]]
+    cain_df['Y'] = particles.y[particle_range[0]:particle_range[1]]
+    cain_df['Z'] = particles.zeta[particle_range[0]:particle_range[1]]
 
-    ptot = particles.p0c*(1+particles.delta)
-    cain_df['Etot'] = particles.p0c*particles.ptau + particles.energy0
-    cain_df['Px'] = particles.px*particles.p0c
-    cain_df['Py'] = particles.py*particles.p0c
+    ptot = particles.p0c*(1+particles.delta[particle_range[0]:particle_range[1]])
+    cain_df['Etot'] = particles.p0c*particles.ptau[particle_range[0]:particle_range[1]] + particles.energy0
+    cain_df['Px'] = particles.px[particle_range[0]:particle_range[1]]*particles.p0c
+    cain_df['Py'] = particles.py[particle_range[0]:particle_range[1]]*particles.p0c
     cain_df['Pz'] = np.sqrt(ptot**2 - cain_df['Px']**2 - cain_df['Py']**2)
 
-    cain_df['Sx'] = np.zeros(len(particles.x))
-    cain_df['Sy'] = np.zeros(len(particles.x))
-    cain_df['Ss'] = np.zeros(len(particles.x))
+    cain_df['Sx'] = np.zeros(len(particles.x[particle_range[0]:particle_range[1]]))
+    cain_df['Sy'] = np.zeros(len(particles.x[particle_range[0]:particle_range[1]]))
+    cain_df['Ss'] = np.zeros(len(particles.x[particle_range[0]:particle_range[1]]))
 
     # TODO: convert to pd.to_csv, ensuring correct formatting
     np.savetxt( Path(working_directory)/CAIN_BEAM_FILENAME,
@@ -88,16 +88,16 @@ def run_cain(cain_path: Path, working_directory: Path) -> None:
                    encoding='utf-8')
 
 
-def prepare_cain_input(cain_parameter: dict, particles, seed: int, working_directory: Path) -> None:
+def prepare_cain_input(cain_parameter: dict, particles, particle_range, seed: int, working_directory: Path) -> None:
     angle=cain_parameter['angle_deg']*(math.pi/180)
 
     with open(Path(working_directory)/CAIN_INPUT_FILENAME, 'w', encoding='utf-8') as cain_input:
-        cain_input.write(f" ALLOCATE  MP={3*len(particles.x):d};\n")
+        cain_input.write(f" ALLOCATE  MP={3*len(particles.x[particle_range[0]:particle_range[1]]):d};\n")
         cain_input.write(" \n")
         cain_input.write(" SET   photon=1, electron=2, positron=3, mm=1D-3, micron=1D-6, nm=1D-9, mu0=4*Pi*1D-7, \n")
         cain_input.write("  psec=1e-12*Cvel,\n")
         cain_input.write(" \n")
-        cain_input.write(f"sigz={np.std(particles.zeta):f},\n")
+        cain_input.write(f"sigz={np.std(particles.zeta[particle_range[0]:particle_range[1]]):f},\n")
         cain_input.write("ntcut=5,\n")
         cain_input.write(f"laserwl={cain_parameter['laserwl']:f}*nm, \n")
         cain_input.write(f"pulseE={cain_parameter['pulseE']:f},\n")
@@ -160,7 +160,7 @@ def prepare_cain_input(cain_parameter: dict, particles, seed: int, working_direc
         cain_input.write(" \n")
 
 
-def load_cain_files(particles, working_directory):
+def load_cain_files(particles, particle_range, working_directory):
 
     cain_df = pd.read_csv(
         Path(working_directory)/CAIN_OUTPUT_FILENAME,
@@ -169,13 +169,13 @@ def load_cain_files(particles, working_directory):
         names=CAIN_COLUMNS,
         converters={ col: lambda x: float(x.replace('D', 'E')) for col in CAIN_COLUMNS
         })
-    particles.x = cain_df['X']
-    particles.y = cain_df['Y']
-    particles.zeta = cain_df['Z']
+    particles.x[particle_range[0]:particle_range[1]] = cain_df['X']
+    particles.y[particle_range[0]:particle_range[1]] = cain_df['Y']
+    particles.zeta[particle_range[0]:particle_range[1]] = cain_df['Z']
 
-    particles.px = cain_df['Px']/particles.p0c
-    particles.py = cain_df['Py']/particles.p0c
-    particles.delta = np.sqrt(cain_df['Pz']**2  + cain_df['Px']**2 + cain_df['Py']**2)/particles.p0c - 1
+    particles.px[particle_range[0]:particle_range[1]] = cain_df['Px']/particles.p0c
+    particles.py[particle_range[0]:particle_range[1]] = cain_df['Py']/particles.p0c
+    particles.delta[particle_range[0]:particle_range[1]] = np.sqrt(cain_df['Pz']**2  + cain_df['Px']**2 + cain_df['Py']**2)/particles.p0c - 1
 
     return particles
 
@@ -185,14 +185,19 @@ class LaserInteraction():
         self.cain_path = cain_path
         self.laser_parameter = LASER_PARAMETER_SCHEMA.validate(laser_parameter)
         self.seed = seed
+        self.is_on = True
 
 
     def track(self, particles):
+        if not self.is_on:
+            return
         with tempfile.TemporaryDirectory() as temp_dir:
-            translate_to_cain(particles, temp_dir)
-            prepare_cain_input(self.laser_parameter, particles, self.seed, temp_dir)
+            temp_dir = Path(temp_dir)
+            particle_range = particles.get_active_particle_id_range()
+            translate_to_cain(particles, particle_range, temp_dir)
+            prepare_cain_input(self.laser_parameter, particles, particle_range, self.seed, temp_dir)
             run_cain(self.cain_path, temp_dir)
-            particles = load_cain_files(particles, temp_dir)
+            load_cain_files(particles, particle_range, temp_dir)
         self.seed = self.seed + 1
 
 CUSTOM_ELEMENTS = {'LaserInteraction': LaserInteraction}

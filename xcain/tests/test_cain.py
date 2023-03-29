@@ -39,7 +39,8 @@ EXAMPLE_LASER_PARAMETER = {
 # test that unit conversion is internally consistent
 def test_conversion(_xparticles, tmp_path):
     particles = _xparticles.copy()
-    xc.translate_to_cain(particles, tmp_path)
+    active_range = particles.get_active_particle_id_range()
+    xc.translate_to_cain(particles, active_range, tmp_path)
 
     # open input beam file, add line to top of file and write as cain input file
     with open(tmp_path/xc.CAIN_OUTPUT_FILENAME, 'w') as output_file, open(tmp_path/xc.CAIN_BEAM_FILENAME, 'r') as input_file :
@@ -47,7 +48,7 @@ def test_conversion(_xparticles, tmp_path):
         output_file.write('\n')
         output_file.write(input_file.read())
 
-    particles = xc.load_cain_files(particles, tmp_path)
+    xc.load_cain_files(particles, active_range, tmp_path)
     particles = particles.to_pandas()
     _xparticles = _xparticles.to_pandas()
 
@@ -60,16 +61,17 @@ def test_conversion(_xparticles, tmp_path):
 # test that cain runs and provides output file
 def test_run_cain(_xparticles, tmp_path):
     particles = _xparticles.copy()
+    active_range = particles.get_active_particle_id_range()
     _xparticles = _xparticles.to_pandas()
-    xc.translate_to_cain(particles, tmp_path)
+    xc.translate_to_cain(particles, active_range, tmp_path)
 
-    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, particles, 1, tmp_path)
+    xc.prepare_cain_input(EXAMPLE_LASER_PARAMETER, particles, active_range, 1, tmp_path)
     assert (tmp_path/xc.CAIN_INPUT_FILENAME).exists()
 
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
-    particles = xc.load_cain_files(particles, tmp_path)
+    particles = xc.load_cain_files(particles, active_range, tmp_path)
     particles = particles.to_pandas()
 
     with pytest.raises(AssertionError):

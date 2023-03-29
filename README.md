@@ -8,7 +8,7 @@ Translation and interface are based on the [scripts](https://github.com/DrIlrrr/
 
 To run, first install the required python packages by running 
 
-`python -m pip install -r python_requirements.txt`.
+`python -m pip install .`.
 
 Note that as of time of writing, only Python 3.9 is supported.
 
