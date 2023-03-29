@@ -62,10 +62,10 @@ def translate_to_cain(particles, working_directory:Path) -> None:
     cain_df['Y'] = particles.y
     cain_df['Z'] = particles.zeta
 
-    cain_df['Etot'] = particles.energy0*(1+particles.delta)
-    ptot = np.sqrt(cain_df['Etot']**2 - particles.mass0**2)
-    cain_df['Px'] = particles.px*ptot
-    cain_df['Py'] = particles.py*ptot
+    ptot = particles.p0c*(1+particles.delta)
+    cain_df['Etot'] = particles.p0c*particles.ptau + particles.energy0
+    cain_df['Px'] = particles.px*particles.p0c
+    cain_df['Py'] = particles.py*particles.p0c
     cain_df['Pz'] = np.sqrt(ptot**2 - cain_df['Px']**2 - cain_df['Py']**2)
 
     cain_df['Sx'] = np.zeros(len(particles.x))
@@ -173,11 +173,9 @@ def load_cain_files(particles, working_directory):
     particles.y = cain_df['Y']
     particles.zeta = cain_df['Z']
 
-    ptot = np.sqrt(cain_df['Etot']**2 - particles.mass0**2)
-
-    particles.px = cain_df['Px']/ptot
-    particles.py = cain_df['Py']/ptot
-    particles.delta = (cain_df['Etot']/particles.energy0) - 1
+    particles.px = cain_df['Px']/particles.p0c
+    particles.py = cain_df['Py']/particles.p0c
+    particles.delta = np.sqrt(cain_df['Pz']**2  + cain_df['Px']**2 + cain_df['Py']**2)/particles.p0c - 1
 
     return particles
 
