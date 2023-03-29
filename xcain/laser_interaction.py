@@ -7,7 +7,6 @@ import math
 from schema import Schema, Use, And, Optional
 
 to_float = lambda x: float(x)
-to_int = lambda x: int(float(x))
 
 LASER_PARAMETER_SCHEMA = Schema(
     {
@@ -21,8 +20,8 @@ LASER_PARAMETER_SCHEMA = Schema(
         'shifting_laser_y' :                Use(to_float,  error='Invalid laser IP shift y.'),
         'shifting_laser_s' :                Use(to_float,  error='Invalid laser IP shift s.'),
         'shifting_laser_t' :                Use(to_float,  error='Invalid laser IP shift t.'),
-        'NPH':                              And(to_int, lambda x: x >= 0,      error='Invalid max. number of photons absorbed.'),
-        'N_t_steps':                        And(to_int, lambda x: x > 0,       error='Invalid number of time steps.'),
+        'NPH':                              And(int, lambda x: x >= 0,      error='Invalid max. number of photons absorbed.'),
+        'N_t_steps':                        And(int, lambda x: x > 0,       error='Invalid number of time steps.'),
         'STOKES_1':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 1.'),
         'STOKES_2':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 2.'),
         'STOKES_3':                         And(lambda x: x in (-1, 0, 1),  error='Invalid stoke parameter 3.'),
