@@ -56,7 +56,7 @@ def translate_to_cain(particles, particle_range, working_directory:Path) -> None
 
     cain_df['K'] = (np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*2).astype(int)
     cain_df['GEN'] = (np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*1).astype(int)
-    cain_df['Weight'] = np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*particles.weight
+    cain_df['Weight'] = np.ones(len(particles.x[particle_range[0]:particle_range[1]]))*particles.weight[particle_range[0]:particle_range[1]]
 
     cain_df['T'] = np.zeros(len(particles.x[particle_range[0]:particle_range[1]]))
     cain_df['X'] = particles.x[particle_range[0]:particle_range[1]]
