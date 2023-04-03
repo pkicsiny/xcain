@@ -80,6 +80,42 @@ def test_run_cain(_xparticles, tmp_path):
             _xparticles.loc[:, XSUITE_COORDINATES]
             )
 
+# test that cain runs and provides output file
+def test_check_too_few(tmp_path):
+    
+    emitt_x =  0.71e-9
+    emitt_y = 1.42e-12
+    beta_x = 100.
+    beta_y = 100.
+    sigma_z = 2.8*10**-3
+    n_part = int(5e2)
+    bunch_intensity = 2.43e11
+    context = xo.ContextCpu()
+
+    particles = xp.Particles(
+        _context=context,
+        mass0=xp.ELECTRON_MASS_EV,
+        q0=1,
+        p0c=45.6e9,
+        weight=n_part/bunch_intensity,
+        x=np.random.normal(loc=0., scale=np.sqrt(emitt_x*beta_x), size=n_part),
+        px=np.random.normal(loc=0., scale=np.sqrt(emitt_x/beta_x), size=n_part),
+        y=np.random.normal(loc=0., scale=np.sqrt(emitt_y*beta_y), size=n_part),
+        py=np.random.normal(loc=0., scale=np.sqrt(emitt_y/beta_y), size=n_part),
+        zeta=np.random.normal(loc=0., scale=sigma_z, size=n_part),
+        delta=np.random.normal(loc=0., scale=0.01, size=n_part),
+    )
+    
+    xcli = xc.LaserInteraction(
+        'laser',
+        CAIN_EXECUTABLE,
+        EXAMPLE_LASER_PARAMETER,
+        1
+        )
+
+    with pytest.raises(AssertionError):
+        xcli.track(particles)
+
 
 def test_laser_parameter():
     xc.LASER_PARAMETER_SCHEMA.validate(EXAMPLE_LASER_PARAMETER)

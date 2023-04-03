@@ -183,7 +183,7 @@ def load_cain_files(particles, particle_range, working_directory):
 
 class LaserInteraction():
     def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int):
-        self.cain_path = cain_path
+        self.cain_path = Path(cain_path).absolute()
         self.laser_parameter = LASER_PARAMETER_SCHEMA.validate(laser_parameter)
         self.seed = seed
         self.is_on = True
@@ -195,6 +195,7 @@ class LaserInteraction():
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_dir = Path(temp_dir)
             particle_range = particles.get_active_particle_id_range()
+            assert (particle_range[1] - particle_range[0]) > 1000, "Number of particles too low."
             translate_to_cain(particles, particle_range, temp_dir)
             prepare_cain_input(self.laser_parameter, particles, particle_range, self.seed, temp_dir)
             run_cain(self.cain_path, temp_dir)
