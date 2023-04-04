@@ -86,6 +86,7 @@ def run_cain(cain_path: Path, working_directory: Path) -> None:
                    check=True,
                    text=True,
                    stdout=open(working_directory/CAIN_LOG_FILENAME, 'w', encoding='utf-8'),
+                   stderr=subprocess.PIPE,
                    encoding='utf-8')
 
 
@@ -177,8 +178,6 @@ def load_cain_files(particles, particle_range, working_directory):
     particles.px[particle_range[0]:particle_range[1]] = cain_df['Px']/particles.p0c[particle_range[0]:particle_range[1]]
     particles.py[particle_range[0]:particle_range[1]] = cain_df['Py']/particles.p0c[particle_range[0]:particle_range[1]]
     particles.delta[particle_range[0]:particle_range[1]] = np.sqrt(cain_df['Pz']**2  + cain_df['Px']**2 + cain_df['Py']**2)/particles.p0c[particle_range[0]:particle_range[1]] - 1
-
-    return particles
 
 
 class LaserInteraction():
