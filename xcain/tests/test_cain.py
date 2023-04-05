@@ -71,7 +71,7 @@ def test_run_cain(_xparticles, tmp_path):
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
-    particles = xc.load_cain_files(particles, active_range, tmp_path)
+    xc.load_cain_files(particles, active_range, tmp_path)
     particles = particles.to_pandas()
 
     with pytest.raises(AssertionError):
