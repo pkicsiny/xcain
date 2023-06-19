@@ -48,7 +48,7 @@ def test_conversion(_xparticles, tmp_path):
         output_file.write('\n')
         output_file.write(input_file.read())
 
-    xc.load_cain_files(particles, active_range, tmp_path)
+    xc.load_cain_files(particles, active_range, tmp_path, None)
     particles = particles.to_pandas()
     _xparticles = _xparticles.to_pandas()
 
@@ -71,7 +71,8 @@ def test_run_cain(_xparticles, tmp_path):
     xc.run_cain(CAIN_EXECUTABLE, tmp_path)
     assert (tmp_path/xc.CAIN_BEAM_FILENAME).exists()
 
-    xc.load_cain_files(particles, active_range, tmp_path)
+    (pd.DataFrame()).to_hdf(tmp_path/'photon_file.hdf5', key='photons', mode='w')
+    xc.load_cain_files(particles, active_range, tmp_path, tmp_path/'photon_file.hdf5')
     particles = particles.to_pandas()
 
     with pytest.raises(AssertionError):
@@ -110,7 +111,8 @@ def test_check_too_few(tmp_path):
         'laser',
         CAIN_EXECUTABLE,
         EXAMPLE_LASER_PARAMETER,
-        1
+        1,
+        None
         )
 
     with pytest.raises(AssertionError):

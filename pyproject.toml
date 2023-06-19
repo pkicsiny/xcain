@@ -15,6 +15,7 @@ dependencies = [
 "pytest",
 "hypothesis",
 "schema",
+"pytables",
 ]
 
 

@@ -49,6 +49,7 @@ CAIN_INPUT_FILENAME = 'cain_input.i'
 CAIN_BEAM_FILENAME = 'beam.txt'
 CAIN_LOG_FILENAME = 'cain_log.txt'
 CAIN_OUTPUT_FILENAME = 'cain_output_electrons.dat'
+CAIN_PHOTON_OUTPUT_FILENAME = 'cain_output_photons.dat'
 
 
 def translate_to_cain(particles, particle_range, working_directory:Path) -> None:
@@ -157,12 +158,12 @@ def prepare_cain_input(cain_parameter: dict, particles, particle_range, seed: in
         cain_input.write(" \n")
         cain_input.write("!PRINT STATISTICS, FILE='ELECRON_STAT.DAT';\n")
         cain_input.write(" \n")
-        cain_input.write("WRITE BEAM, KIND=(photon), FILE='cain_output_photons.dat';\n")
+        cain_input.write(f"WRITE BEAM, KIND=(photon), FILE='{CAIN_PHOTON_OUTPUT_FILENAME}';\n")
         cain_input.write(" \n")
         cain_input.write(" \n")
 
 
-def load_cain_files(particles, particle_range, working_directory):
+def load_cain_files(particles, particle_range, working_directory, photon_file):
 
     cain_df = pd.read_csv(
         Path(working_directory)/CAIN_OUTPUT_FILENAME,
@@ -179,13 +180,28 @@ def load_cain_files(particles, particle_range, working_directory):
     particles.py[particle_range[0]:particle_range[1]] = cain_df['Py']/particles.p0c[particle_range[0]:particle_range[1]]
     particles.delta[particle_range[0]:particle_range[1]] = np.sqrt(cain_df['Pz']**2  + cain_df['Px']**2 + cain_df['Py']**2)/particles.p0c[particle_range[0]:particle_range[1]] - 1
 
+    if photon_file is not None:
+        photon_df = pd.read_csv(
+            Path(working_directory)/CAIN_PHOTON_OUTPUT_FILENAME,
+            sep=r'\s+',
+            skiprows=1,
+            names=CAIN_COLUMNS,
+            converters={ col: lambda x: float(x.replace('D', 'E')) for col in CAIN_COLUMNS
+            })
+
+        photons_df = pd.read_hdf(photon_file, key='photons', mode='a')
+        photons_df=photons_df.append(photon_df, ignore_index=True)
+        photons_df.to_hdf(photon_file, key='photons', mode='w')
 
 class LaserInteraction():
-    def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int):
+    def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int, photon_file: Path):
         self.cain_path = Path(cain_path).absolute()
         self.laser_parameter = LASER_PARAMETER_SCHEMA.validate(laser_parameter)
         self.seed = seed
         self.is_on = True
+        self.photon_file = photon_file
+        if self.photon_file is not None:
+            (pd.DataFrame()).to_hdf(self.photon_file, key='photons', mode='w')
 
 
     def track(self, particles):
@@ -198,7 +214,7 @@ class LaserInteraction():
             translate_to_cain(particles, particle_range, temp_dir)
             prepare_cain_input(self.laser_parameter, particles, particle_range, self.seed, temp_dir)
             run_cain(self.cain_path, temp_dir)
-            load_cain_files(particles, particle_range, temp_dir)
+            load_cain_files(particles, particle_range, temp_dir, self.photon_file)
         self.seed = self.seed + 1
 
 CUSTOM_ELEMENTS = {'LaserInteraction': LaserInteraction}
