@@ -190,7 +190,7 @@ def load_cain_files(particles, particle_range, working_directory, photon_file):
             })
 
         photons_df = pd.read_hdf(photon_file, key='photons', mode='a')
-        photons_df=photons_df.append(photon_df, ignore_index=True)
+        photons_df=pd.concat([photons_df, photon_df], ignore_index=True)
         photons_df.to_hdf(photon_file, key='photons', mode='w')
 
 class LaserInteraction():
