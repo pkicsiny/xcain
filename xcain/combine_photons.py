@@ -1,4 +1,5 @@
 from multiprocessing import Pool
+from pathlib import Path
 import pandas as pd
 import tfs
 from generic_parser import EntryPointParameters, entrypoint
@@ -23,6 +24,12 @@ def get_params():
         type=str,
         default='photons.hdf',
         help="Name of the photons file.",
+    )    
+    params.add_parameter(
+        name="merged_photons_file",
+        type=str,
+        default=None,
+        help="Name of the merged photons file.",
     )
     
     return params
@@ -36,14 +43,14 @@ def merge_photons(opt):
 
     job_df = tfs.read(opt.job_file, index='JobId')
 
-    job_df['JobOutputFile'] = job_df['JobDirectory'].apply(lambda x: str(Path(x)/opt.outputfolder/opt.photons_file), axis=1)
-
+    job_df['JobOutputFile'] = job_df['JobDirectory'].apply(lambda x: str(Path(x)/opt.outputfolder/opt.photons_file))
 
     p = Pool()
     photon_dataframes = p.map(_read_photons_hdf, job_df['JobOutputFile'].tolist())
     photon_df = pd.concat(photon_dataframes, ignore_index=True)
 
-    print(photon_df)
+    if opt.merged_photons_file is not None:
+        photon_df.to_csv(opt.merged_photons_file)
 
     return photon_df
 
