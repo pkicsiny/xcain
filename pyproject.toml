@@ -16,6 +16,7 @@ dependencies = [
 "hypothesis",
 "schema",
 "tables",
+"generic-parser",
 ]
 
 
