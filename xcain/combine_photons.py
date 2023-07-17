@@ -50,7 +50,7 @@ def merge_photons(opt):
     photon_df = pd.concat(photon_dataframes, ignore_index=True)
 
     if opt.merged_photons_file is not None:
-        photon_df.to_csv(opt.merged_photons_file)
+        photon_df.to_csv(opt.merged_photons_file, index_label='ParticleID')
 
     return photon_df
 
