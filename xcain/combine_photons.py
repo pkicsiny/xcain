@@ -28,15 +28,15 @@ def get_params():
     return params
 
 
-def _read_photons_hdf(filename)
+def _read_photons_hdf(filename):
     return pd.read_hdf(filename, key='photons')
 
 @entrypoint(get_params(), strict=True)
-def merge_photons():
+def merge_photons(opt):
 
-    job_df = tfs.read(job_file, index='JobId')
+    job_df = tfs.read(opt.job_file, index='JobId')
 
-    job_df['JobOutputFile'] = job_df['JobDirectory'].apply(lambda x: str(Path(x)/outputfolder/photon_file), axis=1)
+    job_df['JobOutputFile'] = job_df['JobDirectory'].apply(lambda x: str(Path(x)/opt.outputfolder/opt.photons_file), axis=1)
 
 
     p = Pool()
