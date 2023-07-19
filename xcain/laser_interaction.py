@@ -188,10 +188,13 @@ def load_cain_files(particles, particle_range, working_directory, photon_file):
             names=CAIN_COLUMNS,
             converters={ col: lambda x: float(x.replace('D', 'E')) for col in CAIN_COLUMNS
             })
-
+        turn = np.unique(particles.at_turn[particle_range[0]:particle_range[1]])
+        assert len(turn) == 1
+        photon_df['turn']= turn
         photons_df = pd.read_hdf(photon_file, key='photons', mode='a')
         photons_df=pd.concat([photons_df, photon_df], ignore_index=True)
         photons_df.to_hdf(photon_file, key='photons', mode='w')
+
 
 class LaserInteraction():
     def __init__(self, name, cain_path: Path, laser_parameter: dict, seed: int, photon_file: Path):
@@ -216,5 +219,6 @@ class LaserInteraction():
             run_cain(self.cain_path, temp_dir)
             load_cain_files(particles, particle_range, temp_dir, self.photon_file)
         self.seed = self.seed + 1
+
 
 CUSTOM_ELEMENTS = {'LaserInteraction': LaserInteraction}
