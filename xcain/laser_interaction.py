@@ -188,9 +188,11 @@ def load_cain_files(particles, particle_range, working_directory, photon_file):
             names=CAIN_COLUMNS,
             converters={ col: lambda x: float(x.replace('D', 'E')) for col in CAIN_COLUMNS
             })
+            
         turn = np.unique(particles.at_turn[particle_range[0]:particle_range[1]])
+        print(turn)
         assert len(turn) == 1
-        photon_df['turn']= turn
+        photon_df['turn']= turn[0]
         photons_df = pd.read_hdf(photon_file, key='photons', mode='a')
         photons_df=pd.concat([photons_df, photon_df], ignore_index=True)
         photons_df.to_hdf(photon_file, key='photons', mode='w')
