@@ -190,12 +190,20 @@ def load_cain_files(particles, particle_range, working_directory, photon_file):
             })
             
         turn = np.unique(particles.at_turn[particle_range[0]:particle_range[1]])
-        print(turn)
-        assert len(turn) == 1
-        photon_df['turn']= turn[0]
+        assert len(turn) == 1, f"{turn}, {particles.at_turn[particle_range[0]:particle_range[1]]}"
+        photon_df['turn'] = turn[-1]
         photons_df = pd.read_hdf(photon_file, key='photons', mode='a')
-        photons_df=pd.concat([photons_df, photon_df], ignore_index=True)
+        photons_df = pd.concat([photons_df, photon_df], ignore_index=True)
         photons_df.to_hdf(photon_file, key='photons', mode='w')
+
+
+def get_active_particle_id_range(particles):
+    """
+    Get the range of particle indices of active particles.
+    """
+    ctx2np = particles._buffer.context.nparray_from_context_array
+    idx_active = np.argwhere(ctx2np(particles.state) > 0)
+    return idx_active[0][0], idx_active[-1][0] + 1
 
 
 class LaserInteraction():
@@ -214,7 +222,12 @@ class LaserInteraction():
             return
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_dir = Path(temp_dir)
-            particle_range = particles.get_active_particle_id_range()
+
+            particles.reorganize()
+            particle_range = get_active_particle_id_range(particles)
+            print('range postorganize')
+            print(particle_range)
+
             assert (particle_range[1] - particle_range[0]) > 1000, "Number of particles too low."
             translate_to_cain(particles, particle_range, temp_dir)
             prepare_cain_input(self.laser_parameter, particles, particle_range, self.seed, temp_dir)
