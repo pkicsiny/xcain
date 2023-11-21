@@ -225,8 +225,6 @@ class LaserInteraction():
 
             particles.reorganize()
             particle_range = get_active_particle_id_range(particles)
-            print('range postorganize')
-            print(particle_range)
 
             assert (particle_range[1] - particle_range[0]) > 1000, "Number of particles too low."
             translate_to_cain(particles, particle_range, temp_dir)
