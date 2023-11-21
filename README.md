@@ -20,6 +20,7 @@ from xcain import laser_interaction as xc
 laser_ip = xc.LaserInteraction('LaserIP',
                                 PATH_TO_CAIN_EXECUTABLE,
                                 DICTIONARY_OF_LASERPARAMETER,
-                                seed=1)
+                                seed=1,
+                                photon_file=None)
 
 ```
